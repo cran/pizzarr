@@ -1,7 +1,7 @@
-359fe97e6947cf034c954ce4f8b56ccb *DESCRIPTION
+e8b99210e48cc31600ea9bd5658cf699 *DESCRIPTION
 bcdb9c6f8baae8b75680d19f7efcbea0 *LICENSE
 758e29077390d6a78b386929ca994af1 *NAMESPACE
-d30690e26d7b9b2f5cf8cff19b0c5e41 *NEWS.md
+da384182a888b2f47b852cae5656ec34 *NEWS.md
 c12f081959c6edebb57511f19f536805 *R/array-nested.R
 344f703812e44bfc18356eb977442545 *R/array-raw.R
 64d6b559043d9d45b31ea41c1a847dff *R/atomic.R
@@ -141,7 +141,7 @@ b7c34eb7ae4ecf6dd46d53d120949fb6 *tests/fixtures/make_coverage.R
 08e9d1b8096876e4ef9f6b8d76e12885 *tests/testthat.R
 c8b4aa81198cbd3111e0cecce4cdbc0f *tests/testthat/helper-vcr.R
 fbdd1acfc42f23cf306b588504834d9c *tests/testthat/setup-utils.R
-277b0749c55b2806a87b19df9ce02108 *tests/testthat/test-01-parallel.R
+b71eb8ec99f7ef02151111d35775537c *tests/testthat/test-01-parallel.R
 e617f2cbfa5fb86d8fe8707f49d189fe *tests/testthat/test-append.R
 d2e0d7d73438df676b134d64e8ffc055 *tests/testthat/test-array.R
 6136758952251574f273226e2291033b *tests/testthat/test-attrs.R
