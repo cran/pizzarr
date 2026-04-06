@@ -1,7 +1,7 @@
-e8b99210e48cc31600ea9bd5658cf699 *DESCRIPTION
+0da2421f592cfb99ced40e843f19ffbc *DESCRIPTION
 bcdb9c6f8baae8b75680d19f7efcbea0 *LICENSE
 758e29077390d6a78b386929ca994af1 *NAMESPACE
-da384182a888b2f47b852cae5656ec34 *NEWS.md
+7dd808eee57879b38e4b9f5a9a81272a *NEWS.md
 c12f081959c6edebb57511f19f536805 *R/array-nested.R
 344f703812e44bfc18356eb977442545 *R/array-raw.R
 64d6b559043d9d45b31ea41c1a847dff *R/atomic.R
@@ -23,10 +23,10 @@ eb324eeeaa5e3c55e22b28164c095a63 *R/storage-utils.R
 d5b11fe6482bcec814934540dcbda9d5 *R/stores.R
 26a06958ca2d1983131b9279526251ab *R/string-utils.R
 b37a695fb0a0f78e5aaf751182962325 *R/utils.R
-1127d04c452f23b021c8ae6e32b46749 *R/zarr-array.R
+41b0051ab9107b6199d5308f114fa190 *R/zarr-array.R
 5aaf6bb49117b71a8ed0044f3b0ee0b4 *R/zarr-group.R
 e8329d6042fa8f7a0d23446011257b54 *README.md
-2e25f86eb988a8615170cc188e5528a7 *inst/WORDLIST
+b1e44e64b15bd39a03c51d535ed9916b *inst/WORDLIST
 e05d4dfb20b2fc9713f2379a3587343c *inst/extdata/bcsd_v2.zarr.zip
 699969319d90fa2d454d2070034f9c3c *inst/extdata/bcsd_v3.zarr.zip
 da49a5111296369c1930e6742a82eb55 *inst/extdata/convert-bcsd-v3.R
@@ -76,7 +76,7 @@ ff7d4eb09d6e5c998cf7edc708d03d5a *man/MemoryStore.Rd
 e3c7c753576e05374e3484804605b0dd *man/Store.Rd
 bab4d8fb53050f9a029324af7cfd11a6 *man/VIndex.Rd
 2e149509b1a59fb34723a7c58d527cd7 *man/VLenUtf8Codec.Rd
-927634154121f90e070b65bea44bdb48 *man/ZarrArray.Rd
+0a67c2d3378e1da04b7c4ad3793603ff *man/ZarrArray.Rd
 4880ba98af9612f2c5ba6b1120ea61b5 *man/ZarrGroup.Rd
 4647b4dd35d3177a31f34600e2e6470c *man/ZlibCodec.Rd
 79ab580557186553732a024899add2f5 *man/ZstdCodec.Rd
@@ -140,8 +140,8 @@ bd657c578b1e7f2bd12de8632ddf2132 *tests/fixtures/http_github_pattern.yml
 b7c34eb7ae4ecf6dd46d53d120949fb6 *tests/fixtures/make_coverage.R
 08e9d1b8096876e4ef9f6b8d76e12885 *tests/testthat.R
 c8b4aa81198cbd3111e0cecce4cdbc0f *tests/testthat/helper-vcr.R
-fbdd1acfc42f23cf306b588504834d9c *tests/testthat/setup-utils.R
-b71eb8ec99f7ef02151111d35775537c *tests/testthat/test-01-parallel.R
+2dd949793f3ceef55372d13e88489dd4 *tests/testthat/setup-utils.R
+9e269e9468bc6a1ba047820accf44877 *tests/testthat/test-01-parallel.R
 e617f2cbfa5fb86d8fe8707f49d189fe *tests/testthat/test-append.R
 d2e0d7d73438df676b134d64e8ffc055 *tests/testthat/test-array.R
 6136758952251574f273226e2291033b *tests/testthat/test-attrs.R
@@ -156,7 +156,7 @@ fb4477d219e0396caf8bb03c91fac540 *tests/testthat/test-codec-conversion.R
 34c6ebb8f63675e7f54444279fd0b1c1 *tests/testthat/test-dtypes.R
 a0a2eb2a56232248a44bfad9ccfb104f *tests/testthat/test-get.R
 bdbdd1be679036f48d4bbb928f6cc2c0 *tests/testthat/test-group.R
-0af3421add4f73bb1f5132ed5cf4d5b9 *tests/testthat/test-http-store.R
+44e67f3fbd9523afcf204f9473f58d0f *tests/testthat/test-http-store.R
 9ff3f2fd984f544f1a0edc0acfea7736 *tests/testthat/test-indexing-basic.R
 f6c95baadab50c56b64bfe5921c62c35 *tests/testthat/test-indexing-orthogonal.R
 1af71188c8d39ebf8051f3916eaa020d *tests/testthat/test-indexing.R

@@ -1,7 +1,7 @@
 Package: pizzarr
 Type: Package
 Title: Slice into 'Zarr' Arrays
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person(given = "David",
            family = "Blodgett",
@@ -23,13 +23,9 @@ Authors@R: c(
       comment = c(ORCID = "0000-0002-0441-9517")),
     person(given = "zarr-developers", role = "cph")
   )
-Description: An implementation of chunked, compressed, N-dimensional arrays
-  for R following the 'Zarr' specification. Provides array and group creation,
-  reading and writing with configurable chunk shapes, compression codecs, and
-  storage backends including in-memory, local directory, and HTTP stores.
-  Supports both 'Zarr' spec V2 (2024) <doi:10.5281/zenodo.11320255> and V3,
-  enabling interoperable access to large array data commonly used in scientific
-  computing and geospatial applications.
+Description: An implementation of chunked, compressed,
+  N-dimensional arrays for R. 'Zarr' spec V2 (2024)
+  <doi:10.5281/zenodo.11320255>.
 Language: en-US
 License: MIT + file LICENSE
 BugReports: https://github.com/zarr-developers/pizzarr/issues
@@ -44,7 +40,7 @@ Suggests: testthat, knitr, covr, bslib, pkgdown, rmarkdown, crul,
 Config/testthat/parallel: false
 Config/testthat/edition: 3
 NeedsCompilation: no
-Packaged: 2026-03-24 19:54:15 UTC; dblodgett
+Packaged: 2026-04-06 19:55:43 UTC; dblodgett
 Author: David Blodgett [cre, aut] (ORCID:
     <https://orcid.org/0000-0001-9489-1710>),
   Mark Keller [aut] (ORCID: <https://orcid.org/0000-0003-3003-874X>),
@@ -52,4 +48,4 @@ Author: David Blodgett [cre, aut] (ORCID:
   zarr-developers [cph]
 Maintainer: David Blodgett <dblodgett@usgs.gov>
 Repository: CRAN
-Date/Publication: 2026-03-25 08:30:11 UTC
+Date/Publication: 2026-04-06 20:30:02 UTC
