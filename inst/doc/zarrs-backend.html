@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>zarrs Backend</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">zarrs Backend</h1>
+
+
+
+<p>pizzarr ships in two tiers. The CRAN build is pure R — no Rust
+compilation, no system dependencies. It handles local and HTTP Zarr
+stores with sequential chunk I/O via <code>lapply</code>. The r-universe
+build compiles in the <a href="https://github.com/zarrs/zarrs">zarrs</a>
+Rust crate via <a href="https://cran.r-project.org/package=rextendr">extendr</a>, adding
+parallel decompression, cloud-native store backends (S3, GCS), and
+codecs beyond what R packages provide.</p>
+<p>The split exists because CRAN’s macOS build machines ship a Rust
+toolchain (rustc 1.84) that is too old for zarrs, which requires rustc
+&gt;= 1.91. r-universe builds against the latest stable toolchain, so it
+can compile zarrs and distribute pre-built binaries. End users on either
+tier install with <code>install.packages()</code> — no Rust toolchain
+needed.</p>
+<div id="checking-availability" class="section level2">
+<h2>Checking availability</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(pizzarr)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>has_zarrs <span class="ot">&lt;-</span> pizzarr<span class="sc">:::</span>.pizzarr_env<span class="sc">$</span>zarrs_available</span></code></pre></div>
+<p><code>pizzarr_compiled_features()</code> lists the feature flags
+compiled into the zarrs backend. On the CRAN tier it returns
+<code>character(0)</code> with a message; on the r-universe tier it
+returns the compiled capabilities:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">pizzarr_compiled_features</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; zarrs backend not available (pure R install).</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; See ?pizzarr_upgrade for the r-universe install.</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div>
+<p>The internal flag <code>.pizzarr_env$zarrs_available</code> is a
+logical scalar set once at package load. Dispatch logic throughout
+pizzarr checks this flag to decide whether to call into Rust or fall
+through to the R-native path:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>pizzarr<span class="sc">:::</span>.pizzarr_env<span class="sc">$</span>zarrs_available</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
+</div>
+<div id="upgrading-to-the-zarrs-tier" class="section level2">
+<h2>Upgrading to the zarrs tier</h2>
+<p><code>pizzarr_upgrade()</code> prints the r-universe install command
+when zarrs is not compiled in, or confirms that the backend is already
+present:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">pizzarr_upgrade</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; Install pizzarr with the zarrs backend from r-universe:</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;   install.packages(&quot;pizzarr&quot;, repos = &quot;https://zarr-developers.r-universe.dev&quot;)</span></span></code></pre></div>
+<p>The startup message that CRAN users see on
+<code>library(pizzarr)</code> can be silenced with
+<code>options(pizzarr.suggest_runiverse = FALSE)</code>.</p>
+</div>
+<div id="probing-store-metadata" class="section level2">
+<h2>Probing store metadata</h2>
+<p>The examples below require the zarrs backend. When this vignette is
+built without it, the code chunks are not evaluated.</p>
+<p><code>zarrs_node_exists()</code> opens a filesystem store via the
+Rust backend, probes for V2 and V3 metadata keys at a given path, and
+returns a list with three fields: <code>exists</code> (logical),
+<code>node_type</code> (character), and <code>zarr_format</code>
+(integer or NULL). The store handle is cached on the Rust side —
+subsequent calls to the same store path reuse it without re-opening.</p>
+<div id="v2-store" class="section level3">
+<h3>V2 store</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>v2_root <span class="ot">&lt;-</span> <span class="fu">pizzarr_sample</span>(<span class="st">&quot;fixtures/v2/data.zarr&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co"># Root group</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">zarrs_node_exists</span>(v2_root, <span class="st">&quot;&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># An array within the store</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">zarrs_node_exists</span>(v2_root, <span class="st">&quot;1d.contiguous.lz4.i2&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># A path that does not exist</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">zarrs_node_exists</span>(v2_root, <span class="st">&quot;does_not_exist&quot;</span>)</span></code></pre></div>
+</div>
+<div id="v3-store" class="section level3">
+<h3>V3 store</h3>
+<p>V2 and V3 detection is automatic. zarrs probes for
+<code>zarr.json</code> first (V3), then falls back to
+<code>.zarray</code> / <code>.zgroup</code> (V2):</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>v3_root <span class="ot">&lt;-</span> <span class="fu">pizzarr_sample</span>(<span class="st">&quot;fixtures/v3/data.zarr&quot;</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="fu">zarrs_node_exists</span>(v3_root, <span class="st">&quot;&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="store-cache-management" class="section level2">
+<h2>Store cache management</h2>
+<p>The Rust backend holds open store handles in a process-global cache
+keyed by normalized path. <code>zarrs_close_store()</code> removes a
+handle from the cache and returns <code>TRUE</code>. A second call to
+the same path returns <code>FALSE</code> — it was already removed:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(v2_root)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(v2_root)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(v3_root)</span></code></pre></div>
+</div>
+<div id="array-metadata" class="section level2">
+<h2>Array metadata</h2>
+<p><code>zarrs_open_array_metadata()</code> opens a zarrs array and
+returns its metadata as a named list. The store handle is cached, so
+repeated calls to the same store are fast. The returned list contains
+<code>shape</code>, <code>chunks</code>, <code>dtype</code>,
+<code>r_type</code>, <code>fill_value_json</code>,
+<code>zarr_format</code>, and <code>order</code>.</p>
+<div id="v2-array" class="section level3">
+<h3>V2 array</h3>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>v2_root <span class="ot">&lt;-</span> <span class="fu">pizzarr_sample</span>(<span class="st">&quot;fixtures/v2/data.zarr&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">zarrs_open_array_metadata</span>(v2_root, <span class="st">&quot;1d.contiguous.raw.i2&quot;</span>)</span></code></pre></div>
+</div>
+<div id="v3-array" class="section level3">
+<h3>V3 array</h3>
+<p>V3 arrays work the same way. The <code>zarr_format</code> field
+distinguishes V2 from V3:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>v3_root <span class="ot">&lt;-</span> <span class="fu">pizzarr_sample</span>(<span class="st">&quot;fixtures/v3/data.zarr&quot;</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">zarrs_open_array_metadata</span>(v3_root, <span class="st">&quot;1d.contiguous.gzip.i2&quot;</span>)</span></code></pre></div>
+</div>
+<div id="data-type-classification" class="section level3">
+<h3>Data type classification</h3>
+<p>The <code>r_type</code> field maps zarrs data types to R-compatible
+type families. zarrs numeric types are classified as
+<code>&quot;double&quot;</code>, <code>&quot;integer&quot;</code>, or <code>&quot;logical&quot;</code>
+based on what R can represent natively:</p>
+<ul>
+<li><strong>double</strong>: float64 (zero-cost), float32 (widened),
+uint32/int64/uint64 (widened, precision risk &gt; 2^53)</li>
+<li><strong>integer</strong>: int32 (zero-cost), int8/int16/uint8/uint16
+(widened)</li>
+<li><strong>logical</strong>: bool</li>
+</ul>
+<p>Unsupported types (strings, complex) report
+<code>&quot;unsupported&quot;</code> and fall back to the R-native code path.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(v2_root)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(v3_root)</span></code></pre></div>
+</div>
+</div>
+<div id="runtime-info-and-tuning" class="section level2">
+<h2>Runtime info and tuning</h2>
+<p><code>zarrs_runtime_info()</code> reports the current zarrs
+configuration — the codec concurrency target, thread pool size, how many
+store handles are cached, and which features were compiled in:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">zarrs_runtime_info</span>()</span></code></pre></div>
+<div id="pizzarr_config" class="section level3">
+<h3>pizzarr_config()</h3>
+<p><code>pizzarr_config()</code> is the main interface for viewing and
+changing concurrency settings. Called with no arguments it returns the
+current state; with arguments it sets the specified values:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># View current settings</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="fu">pizzarr_config</span>()</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co"># Set codec concurrency to 2 parallel operations per read/write</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="fu">pizzarr_config</span>(<span class="at">concurrent_target =</span> <span class="dv">2</span><span class="dt">L</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="fu">zarrs_runtime_info</span>()<span class="sc">$</span>codec_concurrent_target</span></code></pre></div>
+<p>Three settings are available:</p>
+<ul>
+<li><strong>nthreads</strong> — rayon thread pool size. Set-once per R
+session (the thread pool can only be initialised once). For reliable
+session-level control, set the <code>PIZZARR_NTHREADS</code> environment
+variable before starting R.</li>
+<li><strong>concurrent_target</strong> — how many codec operations zarrs
+runs in parallel within a single read or write call. Can be changed at
+any time.</li>
+<li><strong>http_batch_range_requests</strong> — whether HTTP stores use
+multipart range requests (default TRUE). Set to FALSE for servers with
+incomplete multipart support. Takes effect on the next store open.</li>
+</ul>
+<p>All three settings can also be configured via environment variables
+(<code>PIZZARR_NTHREADS</code>, <code>PIZZARR_CONCURRENT_TARGET</code>,
+<code>PIZZARR_HTTP_BATCH_RANGE_REQUESTS</code>) or R options
+(<code>pizzarr.nthreads</code>, etc.), which are read at package load
+time. Environment variables persist across sessions without needing
+<code>.Rprofile</code> edits.</p>
+<p>The lower-level <code>zarrs_set_codec_concurrent_target()</code>
+function is still available for direct use:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">zarrs_set_codec_concurrent_target</span>(<span class="dv">2</span><span class="dt">L</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">zarrs_runtime_info</span>()<span class="sc">$</span>codec_concurrent_target</span></code></pre></div>
+</div>
+</div>
+<div id="reading-data-via-zarrs" class="section level2">
+<h2>Reading data via zarrs</h2>
+<p>When the zarrs backend is available and the selection is a contiguous
+slice (step == 1), <code>ZarrArray$get_item()</code> dispatches reads to
+zarrs automatically. zarrs handles chunk identification, parallel
+decompression, and codec execution internally, bypassing pizzarr’s
+R-native chunk loop. Scalar integer selections (e.g., selecting a single
+row of a matrix) are also eligible — they become length-1 ranges on the
+Rust side. Unsupported selections (step &gt; 1 slices, fancy indexing,
+MemoryStore) fall through to the R-native path transparently.</p>
+<div id="basic-read" class="section level3">
+<h3>Basic read</h3>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;zarrs_vignette_&quot;</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_create</span>(<span class="at">store =</span> d, <span class="at">shape =</span> <span class="fu">c</span>(<span class="dv">100</span><span class="dt">L</span>, <span class="dv">50</span><span class="dt">L</span>), <span class="at">chunks =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>),</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>                 <span class="at">dtype =</span> <span class="st">&quot;&lt;f8&quot;</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>z<span class="sc">$</span><span class="fu">set_item</span>(<span class="st">&quot;...&quot;</span>, <span class="fu">array</span>(<span class="fu">as.double</span>(<span class="fu">seq_len</span>(<span class="dv">5000</span>)), <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">50</span>)))</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a></span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="co"># Re-open and read a subset --- zarrs handles the chunk I/O</span></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>z2 <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(<span class="at">store =</span> d)</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>result <span class="ot">&lt;-</span> z2<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)))</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="fu">dim</span>(result<span class="sc">$</span>data)</span></code></pre></div>
+</div>
+<div id="direct-zarrs_get_subset-call" class="section level3">
+<h3>Direct zarrs_get_subset call</h3>
+<p>For lower-level access, <code>zarrs_get_subset()</code> reads a
+contiguous subset directly via the Rust backend. Ranges are 0-based with
+exclusive stop, matching zarrs conventions:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">str</span>(result)</span></code></pre></div>
+</div>
+<div id="concurrency-control" class="section level3">
+<h3>Concurrency control</h3>
+<p>The optional <code>concurrent_target</code> parameter (or the
+<code>pizzarr.concurrent_target</code> R option) controls how many
+parallel codec operations zarrs uses within a single read call. Setting
+it to <code>1L</code> disables parallel decompression:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)), <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">length</span>(result<span class="sc">$</span>data)</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(d)</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="fu">unlink</span>(d, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="creating-arrays-via-zarrs" class="section level2">
+<h2>Creating arrays via zarrs</h2>
+<p>When the zarrs backend is available and the store is a writable
+filesystem path, <code>zarr_create()</code> dispatches array creation to
+zarrs instead of building metadata JSON in R. zarrs validates the
+metadata structure, writes it to the store, and the array is ready for
+data. The dispatch is transparent — the same <code>zarr_create()</code>
+call works on both tiers, and unsupported configurations (MemoryStore,
+object dtypes, custom filters) fall through to the R-native path.</p>
+<div id="transparent-dispatch" class="section level3">
+<h3>Transparent dispatch</h3>
+<p>The <code>zarr_create()</code> examples earlier in this vignette
+already use this path when zarrs is available. The zarrs backend handles
+V2 and V3 formats, all 11 numeric data types, and four codec
+presets:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="co"># V3 array with gzip compression</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;zarrs_create_vignette_&quot;</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_create</span>(<span class="at">store =</span> d, <span class="at">shape =</span> <span class="fu">c</span>(<span class="dv">20</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="at">chunks =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>),</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>                 <span class="at">dtype =</span> <span class="st">&quot;&lt;f8&quot;</span>, <span class="at">zarr_format =</span> <span class="dv">3</span><span class="dt">L</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>z</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="co"># Confirm V3 metadata was written</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="fu">file.path</span>(d, <span class="st">&quot;zarr.json&quot;</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(d)</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a><span class="fu">unlink</span>(d, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+<div id="direct-zarrs_create_array-call" class="section level3">
+<h3>Direct zarrs_create_array call</h3>
+<p><code>zarrs_create_array()</code> provides lower-level access to the
+Rust creation path. It accepts V3-style data type names
+(<code>&quot;float64&quot;</code>, <code>&quot;int32&quot;</code>, <code>&quot;bool&quot;</code>,
+etc.) and a codec preset string (<code>&quot;none&quot;</code>,
+<code>&quot;gzip&quot;</code>, <code>&quot;blosc&quot;</code>, or <code>&quot;zstd&quot;</code>). The
+return value is the same metadata list as
+<code>zarrs_open_array_metadata()</code>:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;zarrs_create_direct_&quot;</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="fu">dir.create</span>(d)</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">zarrs_create_array</span>(</span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>  <span class="at">store_url =</span> d,</span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>  <span class="at">array_path =</span> <span class="st">&quot;&quot;</span>,</span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>  <span class="at">shape =</span> <span class="fu">c</span>(<span class="dv">100</span><span class="dt">L</span>, <span class="dv">50</span><span class="dt">L</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>  <span class="at">chunks =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>),</span>
+<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a>  <span class="at">dtype =</span> <span class="st">&quot;float64&quot;</span>,</span>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a>  <span class="at">codec_preset =</span> <span class="st">&quot;gzip&quot;</span>,</span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a>  <span class="at">fill_value =</span> <span class="fl">0.0</span>,</span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a>  <span class="at">attributes_json =</span> <span class="st">&quot;{}&quot;</span>,</span>
+<span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a>  <span class="at">zarr_format =</span> <span class="dv">3</span><span class="dt">L</span></span>
+<span id="cb24-14"><a href="#cb24-14" tabindex="-1"></a>)</span>
+<span id="cb24-15"><a href="#cb24-15" tabindex="-1"></a><span class="fu">str</span>(meta)</span></code></pre></div>
+<p>The array is immediately usable for reads and writes:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">zarrs_set_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)),</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>                 <span class="fu">as.double</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">50</span>), <span class="cn">NULL</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="fu">head</span>(result<span class="sc">$</span>data)</span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(d)</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="fu">unlink</span>(d, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+<div id="codec-presets" class="section level3">
+<h3>Codec presets</h3>
+<p>The zarrs creation path supports four named codec presets. Custom
+codec configurations fall through to the R-native path.</p>
+<table>
+<colgroup>
+<col width="17%" />
+<col width="31%" />
+<col width="35%" />
+<col width="15%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Preset</th>
+<th>V2 compressor</th>
+<th>V3 codec chain</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;none&quot;</code></td>
+<td>null</td>
+<td>bytes only</td>
+<td>No compression</td>
+</tr>
+<tr class="even">
+<td><code>&quot;gzip&quot;</code></td>
+<td>gzip, level 1</td>
+<td>bytes + gzip(1)</td>
+<td>Fast, reasonable ratio</td>
+</tr>
+<tr class="odd">
+<td><code>&quot;blosc&quot;</code></td>
+<td>blosc, lz4, clevel 5</td>
+<td>bytes + blosc(lz4, 5)</td>
+<td>Requires <code>blosc</code> feature</td>
+</tr>
+<tr class="even">
+<td><code>&quot;zstd&quot;</code></td>
+<td>—</td>
+<td>bytes + zstd(3)</td>
+<td>V3 only; requires <code>zstd</code> feature</td>
+</tr>
+</tbody>
+</table>
+<p>One difference from the R-native path: zarrs uses the
+<code>&quot;gzip&quot;</code> compressor id for V2 arrays, while zarr-python uses
+<code>&quot;zlib&quot;</code>. Both produce gzip-compatible output, and zarrs
+reads either id when opening existing arrays.</p>
+</div>
+</div>
+<div id="writing-data-via-zarrs" class="section level2">
+<h2>Writing data via zarrs</h2>
+<p>The write path mirrors the read path. When the zarrs backend is
+available and the selection qualifies (contiguous slices,
+filesystem-backed store), <code>ZarrArray$set_item()</code> dispatches
+writes to zarrs instead of iterating over chunks in R. zarrs encodes the
+data, splits it across the affected chunks, and writes them to disk —
+using its internal thread pool for parallel compression when multiple
+chunks are involved.</p>
+<p>Data type narrowing happens on the Rust side. R doubles narrow to the
+array’s stored type (float32, int64, uint32, etc.) and R integers narrow
+to smaller integer types (int16, int8, uint8, uint16) with range
+checking. An out-of-range value produces an error rather than silent
+truncation.</p>
+<div id="basic-write" class="section level3">
+<h3>Basic write</h3>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;zarrs_write_vignette_&quot;</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_create</span>(<span class="at">store =</span> d, <span class="at">shape =</span> <span class="fu">c</span>(<span class="dv">20</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="at">chunks =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>),</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>                 <span class="at">dtype =</span> <span class="st">&quot;&lt;f8&quot;</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a><span class="co"># set_item dispatches to zarrs when eligible</span></span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>z<span class="sc">$</span><span class="fu">set_item</span>(<span class="st">&quot;...&quot;</span>, <span class="fu">array</span>(<span class="fu">as.double</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">200</span>), <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">10</span>)))</span>
+<span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a><span class="co"># Read back to confirm</span></span>
+<span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a>z2 <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(<span class="at">store =</span> d)</span>
+<span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a>result <span class="ot">&lt;-</span> z2<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">3</span><span class="dt">L</span>)))</span>
+<span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a>result<span class="sc">$</span>data</span></code></pre></div>
+</div>
+<div id="partial-overwrite" class="section level3">
+<h3>Partial overwrite</h3>
+<p>Writing to a subset of an existing array works the same way. zarrs
+reads the affected chunks, merges the new data, and writes them
+back:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="co"># Overwrite rows 3-7, columns 1-2</span></span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>z<span class="sc">$</span><span class="fu">set_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">3</span><span class="dt">L</span>, <span class="dv">7</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">2</span><span class="dt">L</span>)),</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>           <span class="fu">array</span>(<span class="fu">rep</span>(<span class="sc">-</span><span class="fl">1.0</span>, <span class="dv">10</span>), <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">2</span>)))</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>result <span class="ot">&lt;-</span> z2<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">3</span><span class="dt">L</span>)))</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>result<span class="sc">$</span>data</span></code></pre></div>
+</div>
+<div id="direct-zarrs_set_subset-call" class="section level3">
+<h3>Direct zarrs_set_subset call</h3>
+<p><code>zarrs_set_subset()</code> provides lower-level access to the
+Rust write path. Data is a flat vector in R’s native F-order
+(column-major) — the Rust backend handles the F-to-C order conversion
+internally. The function returns <code>TRUE</code> on success:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a><span class="co"># Write 10 values to the first row (0-based range [0, 1) x [0, 10))</span></span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a><span class="fu">zarrs_set_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>)),</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>                   <span class="fu">as.double</span>(<span class="dv">101</span><span class="sc">:</span><span class="dv">110</span>), <span class="cn">NULL</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(d, <span class="st">&quot;&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>result<span class="sc">$</span>data</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(d)</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a><span class="fu">unlink</span>(d, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="http-reads-via-zarrs" class="section level2">
+<h2>HTTP reads via zarrs</h2>
+<p>When the <code>http_sync</code> feature is compiled in, the zarrs
+backend can read directly from HTTP/HTTPS Zarr stores using the <a href="https://github.com/zarrs/zarrs_http">zarrs_http</a> crate. This
+bypasses pizzarr’s R-native <code>crul</code>-based chunk loop, giving
+parallel chunk decode on remote data.</p>
+<p>HTTP stores are read-only in zarrs — write dispatch
+(<code>set_item</code>) falls through to the R-native path
+automatically.</p>
+<div id="transparent-dispatch-1" class="section level3">
+<h3>Transparent dispatch</h3>
+<p>The zarrs fast path activates automatically when an
+<code>HttpStore</code>-backed array is read with a contiguous selection.
+No code changes are needed compared to the R-native path:</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>url <span class="ot">&lt;-</span> <span class="st">&quot;https://raw.githubusercontent.com/DOI-USGS/rnz/main/inst/extdata/bcsd.zarr&quot;</span></span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(<span class="at">store =</span> HttpStore<span class="sc">$</span><span class="fu">new</span>(url))</span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" tabindex="-1"></a><span class="co"># zarrs handles the HTTP reads + parallel decompression</span></span>
+<span id="cb31-6"><a href="#cb31-6" tabindex="-1"></a>pr <span class="ot">&lt;-</span> z<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;pr&quot;</span>)</span>
+<span id="cb31-7"><a href="#cb31-7" tabindex="-1"></a>pr</span></code></pre></div>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="co"># Read a subset --- zarrs fetches only the chunks that overlap</span></span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> pr<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">3</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>), <span class="fu">slice</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)))</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a><span class="fu">dim</span>(result<span class="sc">$</span>data)</span></code></pre></div>
+</div>
+<div id="direct-zarrs_get_subset-from-http" class="section level3">
+<h3>Direct zarrs_get_subset from HTTP</h3>
+<p><code>zarrs_get_subset()</code> also works with HTTP URLs. The store
+handle is cached on the Rust side, so repeated reads to the same URL
+reuse the connection:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">zarrs_open_array_metadata</span>(url, <span class="st">&quot;pr&quot;</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a><span class="fu">str</span>(meta[<span class="fu">c</span>(<span class="st">&quot;shape&quot;</span>, <span class="st">&quot;dtype&quot;</span>, <span class="st">&quot;zarr_format&quot;</span>)])</span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="co"># Read a single element (first along each dimension)</span></span>
+<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a>ranges <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">seq_along</span>(meta<span class="sc">$</span>shape), <span class="cf">function</span>(i) <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>))</span>
+<span id="cb34-3"><a href="#cb34-3" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(url, <span class="st">&quot;pr&quot;</span>, ranges, <span class="cn">NULL</span>)</span>
+<span id="cb34-4"><a href="#cb34-4" tabindex="-1"></a>result<span class="sc">$</span>data</span></code></pre></div>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(url)</span></code></pre></div>
+</div>
+<div id="feature-detection" class="section level3">
+<h3>Feature detection</h3>
+<p>Check whether HTTP support is compiled in with
+<code>pizzarr_compiled_features()</code>. When <code>&quot;http_sync&quot;</code>
+is present, zarrs can open <code>http://</code> and
+<code>https://</code> URLs. When it is absent, HTTP reads fall through
+to the R-native <code>crul</code>-based path:</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a><span class="st">&quot;http_sync&quot;</span> <span class="sc">%in%</span> <span class="fu">pizzarr_compiled_features</span>()</span></code></pre></div>
+</div>
+</div>
+<div id="s3-reads-via-zarrs" class="section level2">
+<h2>S3 reads via zarrs</h2>
+<p>When the <code>s3</code> feature is compiled in, the zarrs backend
+can read from Amazon S3 buckets using the <a href="https://docs.rs/object_store/">object_store</a> crate with an
+async-to-sync adapter. Public buckets work without credentials (unsigned
+requests). Authenticated access uses standard AWS environment variables
+(<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>,
+<code>AWS_REGION</code>).</p>
+<p>S3 stores are currently read-only via zarrs — write operations fall
+through to the R-native path.</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a><span class="co"># OME-Zarr bonsai dataset on AWS Open Data (V2, zstd, uint8)</span></span>
+<span id="cb37-2"><a href="#cb37-2" tabindex="-1"></a>s3_url <span class="ot">&lt;-</span> <span class="st">&quot;s3://ome-zarr-scivis/v0.4/64x0/bonsai.ome.zarr&quot;</span></span>
+<span id="cb37-3"><a href="#cb37-3" tabindex="-1"></a></span>
+<span id="cb37-4"><a href="#cb37-4" tabindex="-1"></a><span class="co"># Read array metadata</span></span>
+<span id="cb37-5"><a href="#cb37-5" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">zarrs_open_array_metadata</span>(s3_url, <span class="st">&quot;scale0/bonsai&quot;</span>)</span>
+<span id="cb37-6"><a href="#cb37-6" tabindex="-1"></a><span class="fu">str</span>(meta[<span class="fu">c</span>(<span class="st">&quot;shape&quot;</span>, <span class="st">&quot;dtype&quot;</span>, <span class="st">&quot;zarr_format&quot;</span>)])</span></code></pre></div>
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a><span class="co"># Read a small subset (first 4x4x4 corner)</span></span>
+<span id="cb38-2"><a href="#cb38-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(s3_url, <span class="st">&quot;scale0/bonsai&quot;</span>,</span>
+<span id="cb38-3"><a href="#cb38-3" tabindex="-1"></a>                           <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">4</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">4</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">4</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" tabindex="-1"></a><span class="fu">str</span>(result)</span></code></pre></div>
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(s3_url)</span></code></pre></div>
+<div id="gcs-and-other-cloud-stores" class="section level3">
+<h3>GCS and other cloud stores</h3>
+<p>GCS data hosted on Google Cloud Storage is publicly accessible via
+HTTPS endpoints. The zarrs HTTP backend reads these directly:</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a><span class="co"># Pangeo ECCO ocean basins (V2, blosc/lz4, float32)</span></span>
+<span id="cb40-2"><a href="#cb40-2" tabindex="-1"></a>gcs_url <span class="ot">&lt;-</span> <span class="st">&quot;https://storage.googleapis.com/pangeo-data/ECCO_basins.zarr&quot;</span></span>
+<span id="cb40-3"><a href="#cb40-3" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">zarrs_open_array_metadata</span>(gcs_url, <span class="st">&quot;basin_mask&quot;</span>)</span>
+<span id="cb40-5"><a href="#cb40-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Shape:&quot;</span>, <span class="fu">paste</span>(meta<span class="sc">$</span>shape, <span class="at">collapse =</span> <span class="st">&quot; x &quot;</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb40-6"><a href="#cb40-6" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Dtype:&quot;</span>, meta<span class="sc">$</span>dtype, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="co"># Read a single basin mask slice</span></span>
+<span id="cb41-2"><a href="#cb41-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">zarrs_get_subset</span>(gcs_url, <span class="st">&quot;basin_mask&quot;</span>,</span>
+<span id="cb41-3"><a href="#cb41-3" tabindex="-1"></a>                           <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">90</span><span class="dt">L</span>), <span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">90</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span>
+<span id="cb41-4"><a href="#cb41-4" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Slice dimensions:&quot;</span>, <span class="fu">paste</span>(result<span class="sc">$</span>shape, <span class="at">collapse =</span> <span class="st">&quot; x &quot;</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(gcs_url)</span></code></pre></div>
+<p>Authenticated GCS access via <code>gs://</code> URLs requires the
+<code>gcs</code> compiled feature and GCP credentials (environment
+variables or application default credentials). The <code>S3Store</code>
+and <code>GcsStore</code> R6 classes provide URL wrappers for high-level
+use with <code>zarr_open()</code>:</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="co"># S3 (requires s3 feature)</span></span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(<span class="at">store =</span> S3Store<span class="sc">$</span><span class="fu">new</span>(<span class="st">&quot;s3://bucket/path/to/store.zarr&quot;</span>))</span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a></span>
+<span id="cb43-4"><a href="#cb43-4" tabindex="-1"></a><span class="co"># GCS (requires gcs feature + credentials)</span></span>
+<span id="cb43-5"><a href="#cb43-5" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(<span class="at">store =</span> GcsStore<span class="sc">$</span><span class="fu">new</span>(<span class="st">&quot;gs://bucket/path/to/store.zarr&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div id="cf-order-handling" class="section level2">
+<h2>C/F order handling</h2>
+<p>zarrs stores data in C-order (row-major), while R uses F-order
+(column-major). The Rust backend handles this conversion
+transparently:</p>
+<ul>
+<li><strong>Reads:</strong> <code>zarrs_get_subset()</code> returns data
+in F-order, ready for <code>array(data, dim = shape)</code> with no
+<code>aperm()</code> needed.</li>
+<li><strong>Writes:</strong> <code>zarrs_set_subset()</code> accepts
+F-order data and converts to C-order internally before writing to the
+store.</li>
+</ul>
+<p>The transpose uses cache-blocked tiling for 2D arrays and
+output-order iteration with incremental index tracking for higher
+dimensions, matching or exceeding the performance of R’s C-level
+<code>aperm()</code>.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

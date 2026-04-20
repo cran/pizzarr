@@ -1,7 +1,7 @@
 Package: pizzarr
 Type: Package
 Title: Slice into 'Zarr' Arrays
-Version: 0.1.2
+Version: 0.2.0
 Authors@R: c(
     person(given = "David",
            family = "Blodgett",
@@ -29,18 +29,19 @@ Description: An implementation of chunked, compressed,
 Language: en-US
 License: MIT + file LICENSE
 BugReports: https://github.com/zarr-developers/pizzarr/issues
-URL: https://zarr.dev/pizzarr/
-Depends: R (>= 4.1.0)
+URL: https://zarr.dev/pizzarr/,
+        https://github.com/zarr-developers/pizzarr
+Depends: R (>= 4.2)
 Imports: jsonlite, stats, R6, qs2, stringr, memoise, utils
 Encoding: UTF-8
 RoxygenNote: 7.3.3
+VignetteBuilder: knitr
 Suggests: testthat, knitr, covr, bslib, pkgdown, rmarkdown, crul,
-        blosc, vcr (>= 0.6.0), pbapply, parallel, future, future.apply,
-        bench, bit64, withr
+        blosc, vcr (>= 0.6.0), bench, bit64, withr
 Config/testthat/parallel: false
 Config/testthat/edition: 3
 NeedsCompilation: no
-Packaged: 2026-04-06 19:55:43 UTC; dblodgett
+Packaged: 2026-04-20 12:57:51 UTC; dblodgett
 Author: David Blodgett [cre, aut] (ORCID:
     <https://orcid.org/0000-0001-9489-1710>),
   Mark Keller [aut] (ORCID: <https://orcid.org/0000-0003-3003-874X>),
@@ -48,4 +49,4 @@ Author: David Blodgett [cre, aut] (ORCID:
   zarr-developers [cph]
 Maintainer: David Blodgett <dblodgett@usgs.gov>
 Repository: CRAN
-Date/Publication: 2026-04-06 20:30:02 UTC
+Date/Publication: 2026-04-20 16:50:02 UTC
