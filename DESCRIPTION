@@ -1,7 +1,7 @@
 Package: pizzarr
 Type: Package
 Title: Slice into 'Zarr' Arrays
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: c(
     person(given = "David",
            family = "Blodgett",
@@ -41,7 +41,7 @@ Suggests: testthat, knitr, covr, bslib, pkgdown, rmarkdown, crul,
 Config/testthat/parallel: false
 Config/testthat/edition: 3
 NeedsCompilation: no
-Packaged: 2026-04-20 12:57:51 UTC; dblodgett
+Packaged: 2026-08-20 12:26:52 UTC; dblodgett
 Author: David Blodgett [cre, aut] (ORCID:
     <https://orcid.org/0000-0001-9489-1710>),
   Mark Keller [aut] (ORCID: <https://orcid.org/0000-0003-3003-874X>),
@@ -49,4 +49,4 @@ Author: David Blodgett [cre, aut] (ORCID:
   zarr-developers [cph]
 Maintainer: David Blodgett <dblodgett@usgs.gov>
 Repository: CRAN
-Date/Publication: 2026-04-20 16:50:02 UTC
+Date/Publication: 2026-08-22 17:10:02 UTC

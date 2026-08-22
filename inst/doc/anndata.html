@@ -12,7 +12,7 @@
 
 
 
-<title>Remote OME-NGFF Demo</title>
+<title>AnnData Stores</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -48,8 +48,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -60,7 +61,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -336,61 +337,64 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">Remote OME-NGFF Demo</h1>
+<h1 class="title toc-ignore">AnnData Stores</h1>
 
 
 
-<div id="setup" class="section level3">
-<h3>Setup</h3>
-<p>We install the <code>blosc</code> package to be able to use Blosc as
-the decompression codec, since the image we want to load is
-Blosc-compressed.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;blosc&quot;</span>)</span></code></pre></div>
+<p><a href="https://anndata.readthedocs.io/">AnnData</a> is the
+convention single-cell and spatial biology tools use to keep a
+measurement matrix together with its annotations. Written to Zarr, it
+becomes a group hierarchy with fixed member names: <code>X</code> holds
+the main matrix, <code>obs</code> describes the observations (cells or
+spots), <code>var</code> describes the variables (genes), and
+<code>obsm</code> holds alternative per-observation representations such
+as embeddings.</p>
+<p>Reading one is a matter of knowing those names. The example here is a
+10x Visium human lymph node section published by <a href="http://vitessce.io/">Vitessce</a>, read over HTTPS — see
+<code>vignette(&quot;remote-stores&quot;)</code> for connection details.</p>
+<div id="opening-the-store" class="section level2">
+<h2>Opening the store</h2>
+<p>This store publishes no consolidated metadata, so pizzarr cannot list
+what it contains — an HTTP server offers no equivalent of
+<code>ls</code>. That is the normal case for AnnData stores, and it is
+workable only because the member names are fixed by the convention: you
+address <code>obs</code>, <code>obsm</code>, and <code>X</code> by name
+rather than discovering them.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">zarr_open_group</span>(HttpStore<span class="sc">$</span><span class="fu">new</span>(root))</span></code></pre></div>
 </div>
-<div id="demo" class="section level3">
-<h3>Demo</h3>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(pizzarr)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co"># The path to the root of the OME-NGFF Zarr store.</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>root <span class="ot">&lt;-</span> <span class="st">&quot;https://uk1s3.embassy.ebi.ac.uk/idr/zarr/v0.4/idr0062A/6001240.zarr&quot;</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co"># Open the OME-NGFF as an HttpStore.</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>store <span class="ot">&lt;-</span> HttpStore<span class="sc">$</span><span class="fu">new</span>(root)</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">zarr_open_group</span>(store)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co"># Using the OME metadata, get the path to the first resolution of the image pyramid.</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>attrs <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_attrs</span>()<span class="sc">$</span><span class="fu">to_list</span>()</span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>resolution_paths <span class="ot">&lt;-</span> attrs<span class="sc">$</span>multiscales[[<span class="dv">1</span>]]<span class="sc">$</span>datasets[[<span class="dv">1</span>]]<span class="sc">$</span>path</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>first_resolution <span class="ot">&lt;-</span> resolution_paths[[<span class="dv">1</span>]]</span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co"># Load the 4-dimensional array of pixels (as a ZarrArray instance).</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>zarr_arr <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(first_resolution)</span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="fu">print</span>(zarr_arr<span class="sc">$</span><span class="fu">get_shape</span>())</span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co"># [1]   2 236 275 271</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>z_index <span class="ot">&lt;-</span> <span class="dv">118</span></span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co"># Load a single Z-slice of pixels (as a NestedArray instance).</span></span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>nested_arr <span class="ot">&lt;-</span> zarr_arr<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">slice</span>(z_index, z_index), <span class="fu">slice</span>(<span class="cn">NA</span>, <span class="cn">NA</span>), <span class="fu">slice</span>(<span class="cn">NA</span>, <span class="cn">NA</span>)))</span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="fu">print</span>(nested_arr<span class="sc">$</span>shape)</span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co"># [1]   2   1 275 271</span></span>
-<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a></span>
-<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co"># Extract the NestedArray contents as a base R array.</span></span>
-<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>arr <span class="ot">&lt;-</span> nested_arr<span class="sc">$</span>data</span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a></span>
-<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="co"># Convert to a pseudo-RGB array to make raster package happy.</span></span>
-<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>rg_arr <span class="ot">&lt;-</span> <span class="fu">aperm</span>(arr, <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))[<span class="dv">1</span>,,,]</span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>rgb_arr <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="at">dim=</span><span class="fu">c</span>(<span class="dv">271</span>, <span class="dv">275</span>, <span class="dv">3</span>))</span>
-<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a>rgb_arr[,,<span class="dv">1</span>] <span class="ot">&lt;-</span> rg_arr[,,<span class="dv">1</span>]</span>
-<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a>rgb_arr[,,<span class="dv">2</span>] <span class="ot">&lt;-</span> rg_arr[,,<span class="dv">2</span>]</span>
-<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a>rgb_arr[,,<span class="dv">3</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
-<span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a></span>
-<span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a><span class="co"># Plot the pseudo-RGB image using base R rasterImage().</span></span>
-<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a><span class="fu">plot.new</span>()</span>
-<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="fu">plot.window</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">271</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">275</span>), <span class="at">asp =</span> <span class="dv">1</span>)</span>
-<span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="fu">rasterImage</span>(rgb_arr <span class="sc">/</span> <span class="fu">max</span>(rgb_arr), <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">271</span>, <span class="dv">275</span>)</span></code></pre></div>
+<div id="observation-annotations" class="section level2">
+<h2>Observation annotations</h2>
+<p><code>obs</code> is a group, not an array. Which of its members holds
+the observation identifiers is recorded in its <code>_index</code>
+attribute rather than fixed by name, so the lookup goes through the
+attributes:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>obs_attrs <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;obs&quot;</span>)<span class="sc">$</span><span class="fu">get_attrs</span>()<span class="sc">$</span><span class="fu">to_list</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>index_colname <span class="ot">&lt;-</span> obs_attrs[[<span class="st">&quot;_index&quot;</span>]]</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>index_colname</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>index_arr <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">paste0</span>(<span class="st">&quot;obs/&quot;</span>, index_colname))<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;...&quot;</span>)<span class="sc">$</span>data</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">length</span>(index_arr)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="fu">head</span>(index_arr, <span class="dv">3</span>)</span></code></pre></div>
+<p>Those are barcodes identifying the 3861 spots on the slide. Cluster
+assignments live alongside them under the same group:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>cluster_arr <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;obs/clusters&quot;</span>)<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;...&quot;</span>)<span class="sc">$</span>data</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">table</span>(cluster_arr)</span></code></pre></div>
+</div>
+<div id="embeddings" class="section level2">
+<h2>Embeddings</h2>
+<p><code>obsm</code> holds per-observation matrices — one row per spot,
+as many columns as the representation needs. A UMAP embedding is two
+columns:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>umap_arr <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;obsm/X_umap&quot;</span>)<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;...&quot;</span>)<span class="sc">$</span>data</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">dim</span>(umap_arr)</span></code></pre></div>
+<p>Plotting the embedding coloured by cluster gives the standard view of
+this kind of dataset:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">plot</span>(umap_arr[, <span class="dv">1</span>], umap_arr[, <span class="dv">2</span>],</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>     <span class="at">col =</span> <span class="fu">as.integer</span>(<span class="fu">as.factor</span>(cluster_arr)),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>     <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">cex =</span> <span class="fl">0.4</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">&quot;UMAP 1&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;UMAP 2&quot;</span>)</span></code></pre></div>
 </div>
 
 

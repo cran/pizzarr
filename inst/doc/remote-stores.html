@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Remote and Cloud Stores</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Remote and Cloud Stores</h1>
+
+
+
+<p>Zarr was designed for data that sits in object storage or on a local
+disk. This vignette covers how pizzarr reaches them — over HTTPS, and
+over the S3 API, including S3-compatible services that are not
+Amazon.</p>
+<p>The worked example throughout is <a href="https://www.climatologylab.org/gridmet.html">gridMET</a>, a daily
+gridded meteorology dataset for the continental United States,
+republished by the USGS on an <a href="https://www.openstoragenetwork.org/">Open Storage Network</a> pod.
+Its catalog entry advertises two addresses for the same data:</p>
+<pre><code>s3://mdmf/gdp/gridMET.zarr/    endpoint https://usgs.osn.mghpcc.org/</code></pre>
+<p>That pairing — a bucket URL plus a non-Amazon endpoint — is a case
+that requires extra documentation, so it is illustrated in this
+vignette.</p>
+<div id="coming-from-xarray-or-fsspec" class="section level2">
+<h2>Coming from xarray or fsspec</h2>
+<p>In Python you would hand that catalog entry to <code>xarray</code>
+and let <code>fsspec</code> sort out the connection:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>ds <span class="op">=</span> xr.open_dataset(</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>    <span class="st">&quot;s3://mdmf/gdp/gridMET.zarr/&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>    engine<span class="op">=</span><span class="st">&quot;zarr&quot;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>    backend_kwargs<span class="op">=</span>{<span class="st">&quot;storage_options&quot;</span>: {</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>        <span class="st">&quot;anon&quot;</span>: <span class="va">True</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>        <span class="st">&quot;client_kwargs&quot;</span>: {<span class="st">&quot;endpoint_url&quot;</span>: <span class="st">&quot;https://usgs.osn.mghpcc.org/&quot;</span>},</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>    }},</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>)</span></code></pre></div>
+<p>However, pizzarr has no <code>storage_options</code> argument.
+Connection settings come from environment variables that the Rust
+<code>object_store</code> client reads when it first opens a store. The
+reason is mechanical rather than principled: store handles are cached by
+URL on the Rust side and shared across calls, so there is no per-call
+place to pass options. The translation is:</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>fsspec / xarray</th>
+<th>pizzarr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;anon&quot;: True</code></td>
+<td>the default — unsigned unless credentials are set</td>
+</tr>
+<tr class="even">
+<td><code>&quot;client_kwargs&quot;: {&quot;endpoint_url&quot;: &quot;https://host&quot;}</code></td>
+<td><code>AWS_ENDPOINT=https://host</code></td>
+</tr>
+<tr class="odd">
+<td><code>&quot;key&quot;</code>, <code>&quot;secret&quot;</code></td>
+<td><code>AWS_ACCESS_KEY_ID</code>,
+<code>AWS_SECRET_ACCESS_KEY</code></td>
+</tr>
+<tr class="even">
+<td><code>&quot;token&quot;</code></td>
+<td><code>AWS_SESSION_TOKEN</code></td>
+</tr>
+<tr class="odd">
+<td><code>&quot;client_kwargs&quot;: {&quot;region_name&quot;: &quot;us-west-2&quot;}</code></td>
+<td><code>AWS_REGION=us-west-2</code></td>
+</tr>
+<tr class="even">
+<td><code>&quot;use_ssl&quot;: False</code></td>
+<td><code>AWS_ALLOW_HTTP=true</code></td>
+</tr>
+<tr class="odd">
+<td><code>&quot;config_kwargs&quot;: {&quot;s3&quot;: {&quot;addressing_style&quot;: &quot;path&quot;}}</code></td>
+<td><code>AWS_VIRTUAL_HOSTED_STYLE_REQUEST=false</code></td>
+</tr>
+<tr class="even">
+<td><code>gcsfs</code> <code>&quot;token&quot;</code></td>
+<td><code>GOOGLE_APPLICATION_CREDENTIALS</code></td>
+</tr>
+<tr class="odd">
+<td><code>gcsfs</code> <code>&quot;token&quot;: &quot;anon&quot;</code></td>
+<td><code>GOOGLE_SKIP_SIGNATURE=true</code></td>
+</tr>
+<tr class="even">
+<td><code>gcsfs</code> <code>&quot;endpoint_url&quot;</code></td>
+<td><code>GOOGLE_BASE_URL</code></td>
+</tr>
+</tbody>
+</table>
+<p>Set them with <code>Sys.setenv()</code> for the session, or in
+<code>.Renviron</code> to persist them. Because the handle is cached,
+changing a variable after a store is open does nothing until you call
+<code>zarrs_close_store()</code> on that URL.</p>
+</div>
+<div id="two-routes-to-the-same-data" class="section level2">
+<h2>Two routes to the same data</h2>
+<p>An S3 bucket read anonymously is, underneath, an HTTPS server that
+returns objects at predictable paths. pizzarr can take either view of
+it, and which one you want depends less on the data than on which build
+you installed (CRAN or r-universe).</p>
+<p>The HTTPS route addresses objects directly. That is, an
+<code>s3://bucket/key</code> address served by endpoint
+<code>https://host</code> is reachable at
+<code>https://host/bucket/key</code>, so gridMET becomes:</p>
+<pre><code>https://usgs.osn.mghpcc.org/mdmf/gdp/gridMET.zarr</code></pre>
+<p>This https route works on both distribution tiers — the pure-R CRAN
+build and the r-universe build with the zarrs backend. It needs no
+credentials and no configuration, and it is the only route the CRAN
+build has, so it is the one to reach for unless something stops you.</p>
+<p>The S3 route uses the <code>s3://</code> URL and the real S3 API by
+way of <code>object_store</code>. It requires the r-universe build with
+the <code>s3</code> feature compiled in, and it is what you need for
+buckets that are not anonymously readable over plain HTTPS, or that
+require signed requests. Check what you have:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">pizzarr_compiled_features</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; zarrs backend not available (pure R install).</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; See ?pizzarr_upgrade for the r-universe install.</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div>
+</div>
+<div id="reading-over-https" class="section level2">
+<h2>Reading over HTTPS</h2>
+<p><code>HttpStore</code> takes the URL, and <code>zarr_open()</code>
+gives back a group:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>url <span class="ot">&lt;-</span> <span class="st">&quot;https://usgs.osn.mghpcc.org/mdmf/gdp/gridMET.zarr&quot;</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>store <span class="ot">&lt;-</span> HttpStore<span class="sc">$</span><span class="fu">new</span>(url)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(store)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>g</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; &lt;ZarrGroup&gt; /</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   Store type  : HttpStore</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   Zarr format : 2</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   Read-only   : TRUE</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;   No. members : 12</span></span></code></pre></div>
+<p>HTTP servers generally cannot be listed the way a directory can, so a
+remote store is only browsable if it publishes consolidated metadata — a
+<code>.zmetadata</code> key holding every array’s metadata in one
+document. gridMET does, and <code>listdir()</code> reports its
+contents:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>store<span class="sc">$</span><span class="fu">listdir</span>()</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;crs&quot;                                      </span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;  [2] &quot;lat&quot;                                      </span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;  [3] &quot;lon&quot;                                      </span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;  [4] &quot;max_air_temperature&quot;                      </span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;  [5] &quot;max_relative_humidity&quot;                    </span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt;  [6] &quot;min_air_temperature&quot;                      </span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;min_relative_humidity&quot;                    </span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;  [8] &quot;precipitation_amount&quot;                     </span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt;  [9] &quot;specific_humidity&quot;                        </span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; [10] &quot;surface_downwelling_shortwave_flux_in_air&quot;</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; [11] &quot;time&quot;                                     </span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; [12] &quot;wind_speed&quot;</span></span></code></pre></div>
+<p>Without consolidated metadata you have to know the array names in
+advance. This is why so many published Zarr stores are consolidated, and
+why the flag appears in the gridMET catalog entry alongside the
+connection settings.</p>
+<p>gridMET’s arrays are Blosc-compressed, which the pure-R build handles
+only if the <code>blosc</code> package is installed. The chunks below
+need it:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>lat <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;lat&quot;</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>lat</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; &lt;ZarrArray&gt; /lat</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;   Shape       : (585)</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;   Chunks      : (585)</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt;   Data type   : &lt;f8</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt;   Fill value  : NaN</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;   Order       : C</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt;   Read-only   : TRUE</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt;   Compressor  : BloscCodec</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt;   Store type  : HttpStore</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt;   Zarr format : 2</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>lat<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span>, <span class="dv">5</span>)))<span class="sc">$</span>data</span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt; [1] 49.40000 49.35833 49.31667 49.27500 49.23333</span></span></code></pre></div>
+<p>Reaching the data variables is the same call. Their shape is worth a
+look before reading anything:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>tmmx <span class="ot">&lt;-</span> g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;max_air_temperature&quot;</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>tmmx</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; &lt;ZarrArray&gt; /max_air_temperature</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt;   Shape       : (17369, 585, 1386)</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;   Chunks      : (2190, 150, 150)</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt;   Data type   : &lt;i2</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt;   Fill value  : </span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt;   Order       : C</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt;   Read-only   : TRUE</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;   Compressor  : BloscCodec</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt;   Store type  : HttpStore</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt;   Zarr format : 2</span></span></code></pre></div>
+<p>That is 17369 days by 585 rows by 1386 columns, in chunks of 2190 by
+150 by 150. A chunk is the smallest unit the store will return, so
+asking for a single value still transfers the roughly 98 MB block that
+contains it — compressed in flight, but decompressed in full. Slicing a
+remote array cheaply means slicing along chunk boundaries and keeping
+the request small in the dimensions that are chunked finely.</p>
+</div>
+<div id="reading-over-the-s3-api" class="section level2">
+<h2>Reading over the S3 API</h2>
+<p>The <code>s3://</code> route needs the endpoint, and nothing else for
+a public bucket:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">Sys.setenv</span>(<span class="at">AWS_ENDPOINT =</span> <span class="st">&quot;https://usgs.osn.mghpcc.org&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>s3_url <span class="ot">&lt;-</span> <span class="st">&quot;s3://mdmf/gdp/gridMET.zarr&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="fu">zarrs_open_array_metadata</span>(s3_url, <span class="st">&quot;lat&quot;</span>)</span></code></pre></div>
+<p>Reads go through <code>zarrs_get_subset()</code>, which takes
+zero-based, stop-exclusive ranges — one per dimension — and returns the
+data along with its shape:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">zarrs_get_subset</span>(s3_url, <span class="st">&quot;lat&quot;</span>, <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">5</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span></code></pre></div>
+<p>Blosc decompression happens in Rust here, so this path does not need
+the <code>blosc</code> R package. When you are done with a store, drop
+its cached handle:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">zarrs_close_store</span>(s3_url)</span></code></pre></div>
+<p><code>S3Store</code> and <code>GcsStore</code> exist to mark a URL as
+cloud-backed so that dispatch picks the right backend. They are not full
+stores — they carry a URL and nothing else, so calling
+<code>get_item()</code> or <code>listdir()</code> on one raises an error
+naming <code>zarrs_get_subset()</code>, <code>HttpStore</code>, and this
+vignette. The functions above are the working entry point for
+<code>s3://</code> data.</p>
+</div>
+<div id="alternate-endpoints" class="section level2">
+<h2>Alternate endpoints</h2>
+<p>The endpoint variable is the whole trick for MinIO, Ceph, Wasabi,
+Cloudflare R2, and Open Storage Network pods. A self-hosted MinIO over
+plain HTTP with path-style addressing needs three settings:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">Sys.setenv</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">AWS_ENDPOINT =</span> <span class="st">&quot;http://localhost:9000&quot;</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">AWS_ALLOW_HTTP =</span> <span class="st">&quot;true&quot;</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">AWS_VIRTUAL_HOSTED_STYLE_REQUEST =</span> <span class="st">&quot;false&quot;</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">AWS_ACCESS_KEY_ID =</span> <span class="st">&quot;minioadmin&quot;</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">AWS_SECRET_ACCESS_KEY =</span> <span class="st">&quot;minioadmin&quot;</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>)</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="fu">zarrs_get_subset</span>(<span class="st">&quot;s3://my-bucket/data.zarr&quot;</span>, <span class="st">&quot;temperature&quot;</span>,</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>                 <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">10</span><span class="dt">L</span>)), <span class="cn">NULL</span>)</span></code></pre></div>
+<p>Most managed services need only <code>AWS_ENDPOINT</code>; region is
+often unnecessary outside AWS itself. Requests are signed as soon as any
+credential variable is present and unsigned when none are, which is what
+makes public buckets work with no setup. <code>AWS_SKIP_SIGNATURE</code>
+overrides that decision in either direction — set it to
+<code>&quot;true&quot;</code> to force anonymous access when stale credentials are
+lying around in your environment, or <code>&quot;false&quot;</code> to insist on
+signing.</p>
+</div>
+<div id="google-cloud-storage" class="section level2">
+<h2>Google Cloud Storage</h2>
+<p>GCS works the same way, with <code>GOOGLE_</code> variables in place
+of <code>AWS_</code> ones, and it needs the <code>gcs</code> feature
+compiled in. The one difference that matters: GCS does not infer
+anonymous access from the absence of credentials the way S3 does. A
+<code>gs://</code> read against a world-readable bucket still tries to
+authenticate — via <code>GOOGLE_APPLICATION_CREDENTIALS</code>,
+<code>GOOGLE_SERVICE_ACCOUNT</code>, or the GCE metadata server — and
+fails if none are available. Ask for anonymous access explicitly:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">Sys.setenv</span>(<span class="at">GOOGLE_SKIP_SIGNATURE =</span> <span class="st">&quot;true&quot;</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>gs_url <span class="ot">&lt;-</span> <span class="st">&quot;gs://pangeo-data/ECCO_basins.zarr&quot;</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="fu">zarrs_open_array_metadata</span>(gs_url, <span class="st">&quot;basin_mask&quot;</span>)<span class="sc">$</span>shape</span></code></pre></div>
+<p><code>GOOGLE_BASE_URL</code> overrides the endpoint, which is what
+you want for a local emulator such as <a href="https://github.com/fsouza/fake-gcs-server">fake-gcs-server</a>.</p>
+<p>The same data is also reachable over plain HTTPS at
+<code>https://storage.googleapis.com/bucket/path</code>, which needs no
+configuration and works on the CRAN tier as well:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">zarr_open</span>(HttpStore<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="st">&quot;https://storage.googleapis.com/pangeo-data/ECCO_basins.zarr&quot;</span></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>))</span></code></pre></div>
+</div>
+<div id="what-is-not-supported" class="section level2">
+<h2>What is not supported</h2>
+<p>Cloud stores are read-only. Writes to <code>s3://</code> and
+<code>gs://</code> fall back to the R-native path, which has no cloud
+implementation, so they fail — build locally and upload with another
+tool. Azure (<code>az://</code>) is not implemented at all.
+Requester-pays buckets have no way to signal the requester, and there is
+no per-store credential object: configuration is process-global, so two
+buckets needing different credentials in one session have to be read in
+sequence with <code>zarrs_close_store()</code> and an environment change
+between them.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

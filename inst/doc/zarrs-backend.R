@@ -206,7 +206,6 @@ pizzarr_upgrade()
 # # OME-Zarr bonsai dataset on AWS Open Data (V2, zstd, uint8)
 # s3_url <- "s3://ome-zarr-scivis/v0.4/64x0/bonsai.ome.zarr"
 # 
-# # Read array metadata
 # meta <- zarrs_open_array_metadata(s3_url, "scale0/bonsai")
 # str(meta[c("shape", "dtype", "zarr_format")])
 
@@ -218,23 +217,6 @@ pizzarr_upgrade()
 
 ## ----eval=has_zarrs && ("s3" %in% pizzarr_compiled_features())----------------
 # zarrs_close_store(s3_url)
-
-## ----eval=has_zarrs && ("blosc" %in% pizzarr_compiled_features())-------------
-# # Pangeo ECCO ocean basins (V2, blosc/lz4, float32)
-# gcs_url <- "https://storage.googleapis.com/pangeo-data/ECCO_basins.zarr"
-# 
-# meta <- zarrs_open_array_metadata(gcs_url, "basin_mask")
-# cat("Shape:", paste(meta$shape, collapse = " x "), "\n")
-# cat("Dtype:", meta$dtype, "\n")
-
-## ----eval=has_zarrs && ("blosc" %in% pizzarr_compiled_features())-------------
-# # Read a single basin mask slice
-# result <- zarrs_get_subset(gcs_url, "basin_mask",
-#                            list(c(0L, 1L), c(0L, 90L), c(0L, 90L)), NULL)
-# cat("Slice dimensions:", paste(result$shape, collapse = " x "), "\n")
-
-## ----eval=has_zarrs && ("blosc" %in% pizzarr_compiled_features())-------------
-# zarrs_close_store(gcs_url)
 
 ## ----include=FALSE------------------------------------------------------------
 if (clean) unlink(sample_dir, recursive = TRUE)
