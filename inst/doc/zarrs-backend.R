@@ -218,6 +218,42 @@ pizzarr_upgrade()
 ## ----eval=has_zarrs && ("s3" %in% pizzarr_compiled_features())----------------
 # zarrs_close_store(s3_url)
 
+## ----eval=has_zarrs && ("icechunk" %in% pizzarr_compiled_features())----------
+# ic_dir <- tempfile("icechunk_")
+# utils::unzip(system.file("extdata/fixtures/icechunk/icechunk.zip",
+#                          package = "pizzarr"), exdir = ic_dir)
+# repo <- file.path(ic_dir, "basic.icechunk")
+# 
+# read_version <- function(store) {
+#   zarr_open_array(store, path = "version")$get_item("...")$data
+# }
+# read_version(IcechunkStore$new(repo))                  # branch "main"
+# read_version(IcechunkStore$new(repo, branch = "dev"))
+# read_version(IcechunkStore$new(repo, tag = "v1"))
+# 
+# refs <- jsonlite::read_json(file.path(ic_dir, "refs.json"))
+# read_version(IcechunkStore$new(repo, snapshot = refs$v1))
+
+## ----eval=has_zarrs && ("icechunk" %in% pizzarr_compiled_features())----------
+# g <- zarr_open_group(IcechunkStore$new(repo))
+# g$get_attrs()$to_list()$title
+# g$get_item("int32_zstd")$get_item(list(slice(1, 2), slice(1, 3)))$data
+
+## ----eval=has_zarrs && ("icechunk" %in% pizzarr_compiled_features())----------
+# chunk_dir <- normalizePath(file.path(ic_dir, "virtual-source"), winslash = "/")
+# containers <- list(list(name = "fixtures"))
+# names(containers) <- paste0("file:///", sub("^/", "", chunk_dir), "/")
+# store <- IcechunkStore$new(file.path(ic_dir, "virtual.icechunk"),
+#                            virtual_chunk_containers = containers)
+# zarr_open_array(store, path = "v")$get_item("...")$data
+
+## ----eval=FALSE---------------------------------------------------------------
+# store <- IcechunkStore$new(
+#   "s3://icechunk-public-data/v1/era5_weatherbench2",
+#   storage_options = list(region = "us-east-1", anonymous = TRUE)
+# )
+# zarr_open_group(store, path = "1x721x1440")
+
 ## ----include=FALSE------------------------------------------------------------
 if (clean) unlink(sample_dir, recursive = TRUE)
 

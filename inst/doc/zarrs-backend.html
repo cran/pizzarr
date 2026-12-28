@@ -790,6 +790,72 @@ endpoints (MinIO, Ceph, Open Storage Network), the mapping from
 <code>s3://</code> and HTTPS routes are covered in
 <code>vignette(&quot;remote-stores&quot;)</code>.</p>
 </div>
+<div id="icechunk-repositories" class="section level2">
+<h2>Icechunk repositories</h2>
+<p><a href="https://icechunk.io">Icechunk</a> adds version control
+(branches, tags and snapshots) and virtual chunks to Zarr V3.
+<code>IcechunkStore</code> reads an Icechunk repository at a branch, tag
+or snapshot through the zarrs backend, using the
+<code>zarrs_icechunk</code> crate. The store is read-only and needs the
+<code>icechunk</code> feature. The r-universe binaries include it, and a
+source build includes it by default when rustc &gt;= 1.95; the CRAN and
+WebR builds are pure R and do not. There is no pure-R fallback, so the
+examples below run only when the feature is compiled in. When you build
+from source, the feature roughly doubles the Rust build time, adds about
+9 MB to the installed package, and needs a C compiler for the
+<code>aws-lc-sys</code> crate that its cloud backends use;
+<code>PIZZARR_FEATURES=s3,gcs</code> builds without it.</p>
+<p>The examples below use the small repositories pizzarr’s tests read.
+In <code>basic.icechunk</code>, the <code>version</code> array holds 1
+at tag <code>v1</code>, 2 at the tip of <code>main</code> and 3 on
+branch <code>dev</code>.</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a>ic_dir <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="st">&quot;icechunk_&quot;</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" tabindex="-1"></a>utils<span class="sc">::</span><span class="fu">unzip</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata/fixtures/icechunk/icechunk.zip&quot;</span>,</span>
+<span id="cb40-3"><a href="#cb40-3" tabindex="-1"></a>                         <span class="at">package =</span> <span class="st">&quot;pizzarr&quot;</span>), <span class="at">exdir =</span> ic_dir)</span>
+<span id="cb40-4"><a href="#cb40-4" tabindex="-1"></a>repo <span class="ot">&lt;-</span> <span class="fu">file.path</span>(ic_dir, <span class="st">&quot;basic.icechunk&quot;</span>)</span>
+<span id="cb40-5"><a href="#cb40-5" tabindex="-1"></a></span>
+<span id="cb40-6"><a href="#cb40-6" tabindex="-1"></a>read_version <span class="ot">&lt;-</span> <span class="cf">function</span>(store) {</span>
+<span id="cb40-7"><a href="#cb40-7" tabindex="-1"></a>  <span class="fu">zarr_open_array</span>(store, <span class="at">path =</span> <span class="st">&quot;version&quot;</span>)<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;...&quot;</span>)<span class="sc">$</span>data</span>
+<span id="cb40-8"><a href="#cb40-8" tabindex="-1"></a>}</span>
+<span id="cb40-9"><a href="#cb40-9" tabindex="-1"></a><span class="fu">read_version</span>(IcechunkStore<span class="sc">$</span><span class="fu">new</span>(repo))                  <span class="co"># branch &quot;main&quot;</span></span>
+<span id="cb40-10"><a href="#cb40-10" tabindex="-1"></a><span class="fu">read_version</span>(IcechunkStore<span class="sc">$</span><span class="fu">new</span>(repo, <span class="at">branch =</span> <span class="st">&quot;dev&quot;</span>))</span>
+<span id="cb40-11"><a href="#cb40-11" tabindex="-1"></a><span class="fu">read_version</span>(IcechunkStore<span class="sc">$</span><span class="fu">new</span>(repo, <span class="at">tag =</span> <span class="st">&quot;v1&quot;</span>))</span>
+<span id="cb40-12"><a href="#cb40-12" tabindex="-1"></a></span>
+<span id="cb40-13"><a href="#cb40-13" tabindex="-1"></a>refs <span class="ot">&lt;-</span> jsonlite<span class="sc">::</span><span class="fu">read_json</span>(<span class="fu">file.path</span>(ic_dir, <span class="st">&quot;refs.json&quot;</span>))</span>
+<span id="cb40-14"><a href="#cb40-14" tabindex="-1"></a><span class="fu">read_version</span>(IcechunkStore<span class="sc">$</span><span class="fu">new</span>(repo, <span class="at">snapshot =</span> refs<span class="sc">$</span>v1))</span></code></pre></div>
+<p>Once open, an <code>IcechunkStore</code> works like any other
+store:</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">zarr_open_group</span>(IcechunkStore<span class="sc">$</span><span class="fu">new</span>(repo))</span>
+<span id="cb41-2"><a href="#cb41-2" tabindex="-1"></a>g<span class="sc">$</span><span class="fu">get_attrs</span>()<span class="sc">$</span><span class="fu">to_list</span>()<span class="sc">$</span>title</span>
+<span id="cb41-3"><a href="#cb41-3" tabindex="-1"></a>g<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;int32_zstd&quot;</span>)<span class="sc">$</span><span class="fu">get_item</span>(<span class="fu">list</span>(<span class="fu">slice</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">slice</span>(<span class="dv">1</span>, <span class="dv">3</span>)))<span class="sc">$</span>data</span></code></pre></div>
+<p>Virtual chunks are bytes in other files that the repository
+references. pizzarr reads them only from the URL prefixes listed in
+<code>virtual_chunk_containers</code>; without that, the read fails.
+Here the repository’s container named <code>fixtures</code> is pointed
+at the directory the referenced file was unzipped to (a
+<code>file:///</code> URL, which also works for Windows paths):</p>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a>chunk_dir <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="fu">file.path</span>(ic_dir, <span class="st">&quot;virtual-source&quot;</span>), <span class="at">winslash =</span> <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb42-2"><a href="#cb42-2" tabindex="-1"></a>containers <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">list</span>(<span class="at">name =</span> <span class="st">&quot;fixtures&quot;</span>))</span>
+<span id="cb42-3"><a href="#cb42-3" tabindex="-1"></a><span class="fu">names</span>(containers) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;file:///&quot;</span>, <span class="fu">sub</span>(<span class="st">&quot;^/&quot;</span>, <span class="st">&quot;&quot;</span>, chunk_dir), <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb42-4"><a href="#cb42-4" tabindex="-1"></a>store <span class="ot">&lt;-</span> IcechunkStore<span class="sc">$</span><span class="fu">new</span>(<span class="fu">file.path</span>(ic_dir, <span class="st">&quot;virtual.icechunk&quot;</span>),</span>
+<span id="cb42-5"><a href="#cb42-5" tabindex="-1"></a>                           <span class="at">virtual_chunk_containers =</span> containers)</span>
+<span id="cb42-6"><a href="#cb42-6" tabindex="-1"></a><span class="fu">zarr_open_array</span>(store, <span class="at">path =</span> <span class="st">&quot;v&quot;</span>)<span class="sc">$</span><span class="fu">get_item</span>(<span class="st">&quot;...&quot;</span>)<span class="sc">$</span>data</span></code></pre></div>
+<p>A container the repository declares is authorized by its prefix alone
+(only <code>anonymous</code> applies). Its endpoint and other store
+settings come from the repository, and pizzarr sends your environment
+credentials there unless <code>anonymous = TRUE</code>, so authorize
+containers only for repositories you trust.</p>
+<p>Remote repositories take <code>s3://</code>, <code>gs://</code> or
+<code>https://</code> URLs, with <code>storage_options</code> for public
+buckets and S3 settings. Credentials otherwise come from the
+environment, as for <code>S3Store</code> and <code>GcsStore</code>:</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a>store <span class="ot">&lt;-</span> IcechunkStore<span class="sc">$</span><span class="fu">new</span>(</span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a>  <span class="st">&quot;s3://icechunk-public-data/v1/era5_weatherbench2&quot;</span>,</span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a>  <span class="at">storage_options =</span> <span class="fu">list</span>(<span class="at">region =</span> <span class="st">&quot;us-east-1&quot;</span>, <span class="at">anonymous =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb43-4"><a href="#cb43-4" tabindex="-1"></a>)</span>
+<span id="cb43-5"><a href="#cb43-5" tabindex="-1"></a><span class="fu">zarr_open_group</span>(store, <span class="at">path =</span> <span class="st">&quot;1x721x1440&quot;</span>)</span></code></pre></div>
+<p>See <code>?IcechunkStore</code> for every option.</p>
+</div>
 <div id="cf-order-handling" class="section level2">
 <h2>C/F order handling</h2>
 <p>zarrs stores data in C-order (row-major), while R uses F-order
